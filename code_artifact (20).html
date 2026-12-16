@@ -1,0 +1,1152 @@
+<!-- ... existing code ... -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>万有引力と宇宙速度シミュレータ（高校物理）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Noto Sans JP', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #050811;
+      color: #e6edf7;
+      overflow-x: hidden;
+    }
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #24324d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #354970;
+    }
+    /* スライダーのカスタマイズ */
+    input[type='range'].cosmic-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range'].cosmic-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(
+        90deg,
+        #ef4444 0%,
+        #38bdf8 43.8%,
+        #818cf8 55%,
+        #f59e0b 62.2%,
+        #ec4899 92.8%,
+        #d946ef 100%
+      );
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    input[type='range'].cosmic-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      margin-top: -7px;
+      transition: transform 0.12s ease;
+    }
+    input[type='range'].cosmic-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#050811] text-slate-100">
+  <!-- 上部ヘッダー -->
+  <header class="border-b border-slate-800/80 bg-[#080d1a]/90 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-amber-400 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M3.5 12c0-4.7 3.8-8.5 8.5-8.5 2.4 0 4.6 1 6.1 2.6" stroke-linecap="round" />
+            <path d="M20.5 12c0 4.7-3.8 8.5-8.5 8.5-2.4 0-4.6-1-6.1-2.6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+            宇宙速度シミュレータ <span class="text-sky-400 font-semibold text-xs sm:text-sm ml-1">高校物理・万有引力</span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">
+            水平投射の初速と軌道形状・力学的エネルギーの関係を視覚化
+          </p>
+        </div>
+      </div>
+
+      <!-- 基準速度バッジ -->
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 font-medium">
+          第1宇宙速度 v₁ ≈ 7.9 km/s
+        </span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 font-medium">
+          第2宇宙速度 v₂ ≈ 11.2 km/s
+        </span>
+        <span class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/30 text-fuchsia-300 font-medium">
+          第3宇宙速度 ≈ 16.7 km/s
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+    <!-- シミュレーション＆操作パネル グリッド -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- 左・中央：キャンバスエリア（7カラム） -->
+      <div class="lg:col-span-7 flex flex-col gap-3">
+        <div class="relative w-full h-[380px] sm:h-[460px] rounded-2xl overflow-hidden border border-slate-800 bg-[#040711] shadow-2xl">
+          <canvas id="orbitCanvas"></canvas>
+
+          <!-- キャンバス左上：リアルタイム軌道判定＆ステータス -->
+          <div class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-950/80 backdrop-blur-md border border-slate-700/70 rounded-xl px-3.5 py-2.5 shadow-lg">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400">現在の軌道分類</div>
+              <div id="orbitClassification" class="text-sm sm:text-base font-bold text-sky-300 mt-0.5">
+                円軌道（第1宇宙速度）
+              </div>
+              <div id="orbitSubtext" class="text-xs text-slate-300 mt-0.5">
+                向心力と万有引力が釣り合い、地球の周りを周回します
+              </div>
+            </div>
+
+            <!-- 視点ズーム切替ボタン（操作可能） -->
+            <div class="pointer-events-auto flex items-center gap-1 bg-slate-950/80 backdrop-blur-md border border-slate-700/70 rounded-xl p-1">
+              <button
+                id="zoomNearBtn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500 text-slate-950 transition"
+                title="地球周辺を拡大表示"
+              >
+                近傍表示
+              </button>
+              <button
+                id="zoomWideBtn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+                title="脱出軌道を広く表示"
+              >
+                広域表示
+              </button>
+            </div>
+          </div>
+
+          <!-- キャンバス左下：力学的エネルギー＆速度ステータス -->
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-950/80 backdrop-blur-md border border-slate-700/70 rounded-xl px-3.5 py-2 text-xs space-y-1">
+              <div class="flex items-center gap-3">
+                <span class="text-slate-400">初速 v₀:</span>
+                <span id="hudSpeed" class="font-mono font-bold text-white">7.9 km/s</span>
+                <span class="text-slate-600">|</span>
+                <span class="text-slate-400">経過時間:</span>
+                <span id="hudTime" class="font-mono text-slate-200">0 s</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">力学的エネルギー E:</span>
+                <span id="hudEnergySign" class="font-semibold px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300">
+                  E &lt; 0（束縛軌道）
+                </span>
+              </div>
+            </div>
+
+            <!-- 凡例 -->
+            <div class="hidden sm:flex items-center gap-3 bg-slate-950/80 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-[11px] text-slate-300">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>第1円軌道目安
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>現在の軌跡
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>投射体
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- キャンバス下の簡易メッセージバー（alert代替の通知表示用） -->
+        <div
+          id="statusBanner"
+          class="rounded-xl px-4 py-2.5 text-xs sm:text-sm bg-slate-900/90 border border-slate-800 text-slate-300 flex items-center justify-between gap-2"
+        >
+          <span id="statusBannerText">
+            スライダーまたはプリセットで初速を選び、「発射 / 再開」を押すと軌道の違いを観察できます。
+          </span>
+          <span id="eventBadge" class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+            待機中
+          </span>
+        </div>
+      </div>
+
+      <!-- 右：コントロールパネル（5カラム） -->
+      <aside class="lg:col-span-5 bg-[#0b1120] border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-5 shadow-xl">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="velocitySlider" class="text-sm font-bold text-white">
+              水平投射の初速 <span class="text-slate-400 font-normal">(地上すれすれ水平方向)</span>
+            </label>
+            <div class="flex items-baseline gap-1">
+              <input
+                id="velocityInput"
+                type="number"
+                min="0"
+                max="18"
+                step="0.1"
+                value="7.9"
+                class="w-20 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2 py-1 text-right font-mono text-base font-bold text-sky-300 outline-none"
+              />
+              <span class="text-xs font-mono text-slate-400">km/s</span>
+            </div>
+          </div>
+
+          <input
+            id="velocitySlider"
+            type="range"
+            min="0"
+            max="18"
+            step="0.1"
+            value="7.9"
+            class="cosmic-slider w-full mt-2"
+          />
+
+          <!-- スライダー目盛り -->
+          <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1.5 px-0.5">
+            <span>0</span>
+            <span class="text-sky-400">7.9 (v₁)</span>
+            <span class="text-amber-400">11.2 (v₂)</span>
+            <span class="text-fuchsia-400">16.7 (v₃目安)</span>
+            <span>18</span>
+          </div>
+        </div>
+
+        <!-- プリセットボタン群 -->
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-slate-300">速度プリセット（ワンクリック設定＆発射）</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-preset="4.0"
+              class="preset-btn text-left px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800/90 border border-slate-700/80 hover:border-rose-400/60 transition group"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-rose-300 group-hover:text-rose-200">落下・衝突</span>
+                <span class="text-xs font-mono text-slate-400">4.0 km/s</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">v &lt; v₁：地表へ落下</div>
+            </button>
+
+            <button
+              type="button"
+              data-preset="7.9"
+              class="preset-btn text-left px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-400/60 transition group"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-sky-300 group-hover:text-sky-200">第1宇宙速度</span>
+                <span class="text-xs font-mono text-slate-400">7.9 km/s</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">v = v₁：円軌道で周回</div>
+            </button>
+
+            <button
+              type="button"
+              data-preset="9.5"
+              class="preset-btn text-left px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800/90 border border-slate-700/80 hover:border-indigo-400/60 transition group"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-300 group-hover:text-indigo-200">楕円軌道</span>
+                <span class="text-xs font-mono text-slate-400">9.5 km/s</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">v₁ &lt; v &lt; v₂：遠地点が拡大</div>
+            </button>
+
+            <button
+              type="button"
+              data-preset="11.2"
+              class="preset-btn text-left px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800/90 border border-slate-700/80 hover:border-amber-400/60 transition group"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-300 group-hover:text-amber-200">第2宇宙速度</span>
+                <span class="text-xs font-mono text-slate-400">11.2 km/s</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">v = v₂：放物線で地球脱出</div>
+            </button>
+
+            <button
+              type="button"
+              data-preset="16.7"
+              class="preset-btn sm:col-span-2 text-left px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800/90 border border-slate-700/80 hover:border-fuchsia-400/60 transition group"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-fuchsia-300 group-hover:text-fuchsia-200">
+                  第3宇宙速度の目安（双曲線脱出・太陽圏脱出の概念）
+                </span>
+                <span class="text-xs font-mono text-slate-400">16.7 km/s</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                v &gt; v₂：双曲線軌道で地球を振り切り、さらに太陽の重力圏も脱出する基準速度
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 再生・一時停止・クリア操作 -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button
+            id="launchBtn"
+            type="button"
+            class="col-span-1 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer"
+          >
+            発射 / 再開
+          </button>
+          <button
+            id="pauseBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs sm:text-sm border border-slate-700 transition cursor-pointer"
+          >
+            一時停止
+          </button>
+          <button
+            id="clearBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold text-xs sm:text-sm border border-slate-700 transition cursor-pointer"
+          >
+            軌跡クリア
+          </button>
+        </div>
+
+        <!-- シミュレーション速度倍率 -->
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl px-3.5 py-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-300">時間進行倍率</span>
+            <span id="timescaleValue" class="text-xs font-mono font-bold text-sky-300">1.0x</span>
+          </div>
+
+          <input
+            id="timescaleSlider"
+            type="range"
+            min="1"
+            max="100"
+            step="1"
+            value="1"
+            aria-label="時間進行倍率スライダー"
+            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-400"
+          />
+
+          <div class="flex items-center justify-between gap-1.5" role="group" aria-label="時間進行倍率プリセット">
+            <button type="button" data-timescale="1" class="timescale-btn flex-1 py-1 rounded-lg text-xs font-mono bg-sky-500/20 text-sky-300 border border-sky-400/40 transition">
+              1x
+            </button>
+            <button type="button" data-timescale="10" class="timescale-btn flex-1 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-white hover:bg-slate-800 border border-transparent transition">
+              10x
+            </button>
+            <button type="button" data-timescale="50" class="timescale-btn flex-1 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-white hover:bg-slate-800 border border-transparent transition">
+              50x
+            </button>
+            <button type="button" data-timescale="100" class="timescale-btn flex-1 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-white hover:bg-slate-800 border border-transparent transition">
+              100x
+            </button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 高校物理の解説・公式セクション -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 第1宇宙速度 -->
+      <article class="bg-[#0b1120] border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-sky-300">第1宇宙速度（v₁）</h2>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">≈ 7.9 km/s</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          地表すれすれから水平投射した物体が、<strong>地表に落下せず円軌道を描く最小の速度</strong>です。地球と一緒に回る立場（回転座標系）で見ると、<strong>外向きの遠心力と内向きの万有引力がちょうどつり合う</strong>ため、見かけ上静止して高度が保たれます。
+        </p>
+        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-3 font-mono text-xs text-slate-200 space-y-1.5">
+          <div class="text-slate-400 text-[11px]">【遠心力 ＝ 万有引力（回転座標系）】</div>
+          <div>m (v₁² / R) = G (Mm / R²) = mg</div>
+          <div class="text-[11px] text-slate-400 pt-1">※ 静止系では「向心力 m v₁²/R ＝ 万有引力 G Mm/R²」と表します</div>
+          <div class="text-sky-300 font-bold pt-0.5">
+            v₁ = √(gR) = √(GM / R) ≈ 7.9 km/s
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          ※ 地球半径 R ≈ 6.37×10⁶ m、重力加速度 g ≈ 9.8 m/s² を代入すると約 7.91 km/s になります。
+        </p>
+      </article>
+
+      <!-- 第2宇宙速度 -->
+      <article class="bg-[#0b1120] border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-amber-300">第2宇宙速度（v₂）</h2>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">≈ 11.2 km/s</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          地球の重力場を振り切って<strong>無限遠まで到達できる最小の速度</strong>（脱出速度）です。万有引力による位置エネルギー U = −GMm/r（無限遠基準で負の値）を打ち消して力学的エネルギーを E ≥ 0 にするため、運動エネルギーが少なくとも位置エネルギーの絶対値以上必要になります。
+        </p>
+        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-3 font-mono text-xs text-slate-200 space-y-1.5">
+          <div class="text-slate-400 text-[11px]">【力学的エネルギー保存則：K + U = K∞ + U∞】</div>
+          <div>(1/2)m v₂² + (−GMm / R) = 0 + 0</div>
+          <div class="text-[11px] text-slate-400 pt-1">※ 運動エネルギー (1/2)mv₂² ＝ 束縛エネルギー GMm/R</div>
+          <div class="text-amber-300 font-bold pt-0.5">
+            v₂ = √(2GM / R) = √2 · v₁ ≈ 11.2 km/s
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          ※ 力学的エネルギー E = (1/2)mv² − GMm/r について、E &lt; 0 は束縛軌道（円・楕円）、E = 0 は放物線脱出、E &gt; 0 は双曲線脱出です。
+        </p>
+      </article>
+
+      <!-- 第3宇宙速度 -->
+      <article class="bg-[#0b1120] border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-fuchsia-300">第3宇宙速度（v₃）</h2>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-fuchsia-500/15 text-fuchsia-300">≈ 16.7 km/s</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          地球の公転軌道上から<strong>地球と太陽の両方の重力圏を振り切り、太陽系外へ脱出</strong>するために必要な地球に対する相対速度の目安です。
+        </p>
+        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-3 font-mono text-xs text-slate-200 space-y-1.5">
+          <div class="text-slate-400 text-[11px]">【考え方のポイント】</div>
+          <div>地球の公転速度（約29.8 km/s）を追い風として利用</div>
+          <div class="text-fuchsia-300 font-bold pt-0.5">
+            地球基準の必要速度 v₃ ≈ 16.7 km/s
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          ※ 本シミュレータでは 16.7 km/s を「第2宇宙速度を大きく超える双曲線脱出・太陽圏脱出の基準値」として体験できます。
+        </p>
+      </article>
+    </section>
+
+    <!-- 軌道と力学的エネルギーのまとめ表 -->
+    <section class="bg-[#0b1120] border border-slate-800 rounded-2xl p-4 sm:p-5 overflow-x-auto">
+      <h3 class="text-sm font-bold text-white mb-3">初速の大きさと軌道の関係まとめ</h3>
+      <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]">
+        <thead>
+          <tr class="border-b border-slate-800 text-slate-400">
+            <th class="py-2 pr-4">初速 v₀ の範囲</th>
+            <th class="py-2 pr-4">軌道の形</th>
+            <th class="py-2 pr-4">力学的エネルギー E</th>
+            <th class="py-2">物理的なふるまい</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/70 text-slate-200">
+          <tr>
+            <td class="py-2.5 pr-4 font-mono text-rose-300">0 ≤ v₀ &lt; 7.9 km/s</td>
+            <td class="py-2.5 pr-4">放物線 〜 楕円の一部</td>
+            <td class="py-2.5 pr-4 font-mono">E &lt; 0</td>
+            <td class="py-2.5 text-slate-300">1周する前に地球表面へ落下・衝突する。</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-4 font-mono text-sky-300">v₀ ≈ 7.9 km/s (v₁)</td>
+            <td class="py-2.5 pr-4">円軌道</td>
+            <td class="py-2.5 pr-4 font-mono">E = −GMm/(2R) &lt; 0</td>
+            <td class="py-2.5 text-slate-300">一定の速さ・高度で地球の周りを周回し続ける。</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-4 font-mono text-indigo-300">7.9 &lt; v₀ &lt; 11.2 km/s</td>
+            <td class="py-2.5 pr-4">楕円軌道</td>
+            <td class="py-2.5 pr-4 font-mono">E &lt; 0</td>
+            <td class="py-2.5 text-slate-300">発射点が近地点となり、反対側で遠地点まで離れて戻る。</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-4 font-mono text-amber-300">v₀ ≈ 11.2 km/s (v₂)</td>
+            <td class="py-2.5 pr-4">放物線軌道</td>
+            <td class="py-2.5 pr-4 font-mono">E = 0</td>
+            <td class="py-2.5 text-slate-300">地球の引力を振り切り、無限遠で速度が0に近づきながら脱出。</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-4 font-mono text-fuchsia-300">v₀ &gt; 11.2 km/s（例：16.7 km/s）</td>
+            <td class="py-2.5 pr-4">双曲線軌道</td>
+            <td class="py-2.5 pr-4 font-mono">E &gt; 0</td>
+            <td class="py-2.5 text-slate-300">余剰の運動エネルギーを持ち、地球を高速で振り切る（16.7 km/sは第3宇宙速度の目安）。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 物理定数・基準パラメータ（km / s 単位系）
+      // ==========================================
+      const R_EARTH_KM = 6371.0; // 地球半径 (km)
+      const G_ACCEL_KM_S2 = 0.0098; // 地上重力加速度 (9.8 m/s^2 = 0.0098 km/s^2)
+      // 万有引力定数×地球質量 GM = g * R^2 (km^3 / s^2)
+      const GM_KM3_S2 = G_ACCEL_KM_S2 * R_EARTH_KM * R_EARTH_KM;
+
+      // 理論上の第1・第2宇宙速度 (km/s)
+      const V1_KM_S = Math.sqrt(GM_KM3_S2 / R_EARTH_KM); // 約 7.905 km/s
+      const V2_KM_S = Math.sqrt(2) * V1_KM_S; // 約 11.180 km/s
+      const V3_REF_KM_S = 16.7; // 第3宇宙速度の目安 (km/s)
+
+      // ==========================================
+      // DOM要素の取得
+      // ==========================================
+      const canvas = document.getElementById('orbitCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const velocitySlider = document.getElementById('velocitySlider');
+      const velocityInput = document.getElementById('velocityInput');
+      const launchBtn = document.getElementById('launchBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const zoomNearBtn = document.getElementById('zoomNearBtn');
+      const zoomWideBtn = document.getElementById('zoomWideBtn');
+
+      const orbitClassification = document.getElementById('orbitClassification');
+      const orbitSubtext = document.getElementById('orbitSubtext');
+      const hudSpeed = document.getElementById('hudSpeed');
+      const hudTime = document.getElementById('hudTime');
+      const hudEnergySign = document.getElementById('hudEnergySign');
+      const statusBannerText = document.getElementById('statusBannerText');
+      const eventBadge = document.getElementById('eventBadge');
+
+      const presetButtons = document.querySelectorAll('.preset-btn');
+      const timescaleButtons = document.querySelectorAll('.timescale-btn');
+      const timescaleSlider = document.getElementById('timescaleSlider');
+      const timescaleValue = document.getElementById('timescaleValue');
+      // シミュレーション状態
+      // ==========================================
+      let viewWidth = 800;
+      let viewHeight = 460;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // 画面スケール：1 km あたりのピクセル数（近傍表示 / 広域表示）
+      let zoomMode = 'near'; // 'near' | 'wide'
+      let pxPerKm = 0.022;
+
+      // 投射体の状態（地球中心を原点 (0, 0) とする km 座標系）
+      // 地表すれすれの高度（視覚的に見やすいようわずかに上空 h0 = 120 km から水平右向きに発射）
+      const LAUNCH_ALT_KM = 120;
+      let v0KmS = parseFloat(velocitySlider.value) || 7.9;
+      let posX = 0;
+      let posY = -(R_EARTH_KM + LAUNCH_ALT_KM); // キャンバス上Yは下が正なので上方向はマイナス
+      let velX = v0KmS;
+      let velY = 0;
+
+      let simTimeSec = 0;
+      let timeScale = 1;
+      let isRunning = true;
+      let statusState = 'running'; // 'running' | 'paused' | 'landed' | 'escaped'
+
+      // 軌跡（トレイル）配列：複数回の発射軌跡も残せるようにセッション配列で管理
+      // trails: Array<{ color: string, points: Array<{ x: number, y: number }> }>
+      let trails = [];
+      let currentTrail = null;
+
+      // 背景の星（リサイズ時に再生成）
+      let stars = [];
+
+      // ==========================================
+      // ユーティリティ関数
+      // ==========================================
+      function updateScale() {
+        const minDim = Math.min(viewWidth, viewHeight);
+        if (zoomMode === 'near') {
+          // 地球半径が画面短辺の約 23% になるスケール
+          pxPerKm = (minDim * 0.23) / R_EARTH_KM;
+        } else {
+          // 脱出軌道をより広く見渡せるスケール（地球半径が約 3.2%）
+          pxPerKm = (minDim * 0.032) / R_EARTH_KM;
+        }
+      }
+
+      function generateStars() {
+        const count = Math.min(180, Math.floor((viewWidth * viewHeight) / 4500));
+        stars = [];
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * viewWidth,
+            y: Math.random() * viewHeight,
+            r: Math.random() * 1.4 + 0.4,
+            alpha: Math.random() * 0.7 + 0.25,
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        viewWidth = Math.max(300, rect.width);
+        viewHeight = Math.max(260, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(viewWidth * dpr);
+        canvas.height = Math.floor(viewHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        updateScale();
+        generateStars();
+      }
+
+      function getTrailColorForSpeed(v) {
+        if (v < V1_KM_S - 0.15) return '#fb7185'; // 落下系：ローズ
+        if (Math.abs(v - V1_KM_S) <= 0.15) return '#38bdf8'; // 第1宇宙速度付近：スカイ
+        if (v < V2_KM_S - 0.15) return '#818cf8'; // 楕円軌道：インディゴ
+        if (Math.abs(v - V2_KM_S) <= 0.15) return '#fbbf24'; // 第2宇宙速度付近：アンバー
+        return '#e879f9'; // 双曲線・第3宇宙速度目安：フクシア
+      }
+
+      function classifyOrbit(v) {
+        const tol = 0.15;
+        if (v < V1_KM_S - tol) {
+          return {
+            title: '落下・衝突コース（v < v₁）',
+            sub: '遠心力が万有引力に足りず、地球表面へ落下します',
+            badge: '地表衝突',
+            badgeClass: 'bg-rose-500/20 text-rose-300 border border-rose-500/30',
+            energyText: 'E < 0（束縛・落下）',
+            energyClass: 'bg-rose-500/20 text-rose-300',
+          };
+        }
+        if (Math.abs(v - V1_KM_S) <= tol) {
+          return {
+            title: '円軌道（第1宇宙速度 v₁ ≈ 7.9 km/s）',
+            sub: '向心力と万有引力が釣り合い、地球の周りを周回します',
+            badge: '円周回中',
+            badgeClass: 'bg-sky-500/20 text-sky-300 border border-sky-500/30',
+            energyText: 'E < 0（円軌道束縛）',
+            energyClass: 'bg-sky-500/20 text-sky-300',
+          };
+        }
+        if (v < V2_KM_S - tol) {
+          return {
+            title: '楕円軌道（v₁ < v < v₂）',
+            sub: '発射点が近地点となり、地球を周回する楕円を描きます',
+            badge: '楕円周回中',
+            badgeClass: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30',
+            energyText: 'E < 0（楕円束縛）',
+            energyClass: 'bg-indigo-500/20 text-indigo-300',
+          };
+        }
+        if (Math.abs(v - V2_KM_S) <= tol) {
+          return {
+            title: '放物線軌道（第2宇宙速度 v₂ ≈ 11.2 km/s）',
+            sub: '地球の重力圏をちょうど振り切る脱出軌道です',
+            badge: '放物線脱出',
+            badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
+            energyText: 'E = 0（放物線脱出境界）',
+            energyClass: 'bg-amber-500/20 text-amber-300',
+          };
+        }
+        if (v >= V3_REF_KM_S - 0.2) {
+          return {
+            title: '双曲線軌道・第3宇宙速度目安（v > v₂）',
+            sub: '地球を高速で振り切り、太陽重力圏脱出も視野に入る速度です',
+            badge: '高速脱出',
+            badgeClass: 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30',
+            energyText: 'E > 0（非束縛・双曲線）',
+            energyClass: 'bg-fuchsia-500/20 text-fuchsia-300',
+          };
+        }
+        return {
+          title: '双曲線軌道（v > v₂）',
+          sub: '地球の脱出速度を超えており、双曲線を描いて遠ざかります',
+          badge: '双曲線脱出',
+          badgeClass: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
+          energyText: 'E > 0（非束縛・双曲線）',
+          energyClass: 'bg-purple-500/20 text-purple-300',
+        };
+      }
+
+      function updateUIReadouts() {
+        const info = classifyOrbit(v0KmS);
+        orbitClassification.textContent = info.title;
+        orbitSubtext.textContent = info.sub;
+
+        hudSpeed.textContent = `${v0KmS.toFixed(1)} km/s`;
+        hudTime.textContent = `${Math.floor(simTimeSec)} s`;
+        hudEnergySign.textContent = info.energyText;
+        hudEnergySign.className = `font-semibold px-2 py-0.5 rounded-md ${info.energyClass}`;
+
+        eventBadge.textContent =
+          statusState === 'landed'
+            ? '地球に衝突'
+            : statusState === 'escaped'
+            ? '重力圏を脱出'
+            : statusState === 'paused'
+            ? '一時停止中'
+            : info.badge;
+        eventBadge.className = `shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded ${
+          statusState === 'landed'
+            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+            : statusState === 'escaped'
+            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+            : info.badgeClass
+        }`;
+      }
+
+      // ==========================================
+      // 発射・リセット・同期処理
+      // ==========================================
+      function syncVelocityValue(newVal, shouldLaunch = false) {
+        let parsed = parseFloat(newVal);
+        if (Number.isNaN(parsed)) parsed = 7.9;
+        parsed = Math.max(0, Math.min(18, Math.round(parsed * 10) / 10));
+
+        v0KmS = parsed;
+        velocitySlider.value = parsed.toFixed(1);
+        velocityInput.value = parsed.toFixed(1);
+
+        if (shouldLaunch) {
+          launchProjectile();
+        } else {
+          updateUIReadouts();
+        }
+      }
+
+      function launchProjectile() {
+        posX = 0;
+        posY = -(R_EARTH_KM + LAUNCH_ALT_KM);
+        velX = v0KmS;
+        velY = 0;
+        simTimeSec = 0;
+        isRunning = true;
+        statusState = 'running';
+
+        // 過去軌跡が多すぎると重くなるので最大6本に制限
+        if (trails.length >= 6) {
+          trails.shift();
+        }
+        currentTrail = {
+          color: getTrailColorForSpeed(v0KmS),
+          points: [{ x: posX, y: posY }],
+        };
+        trails.push(currentTrail);
+
+        if (v0KmS > V2_KM_S + 0.5 && zoomMode === 'near') {
+          setZoomMode('wide');
+        }
+
+        statusBannerText.textContent = `初速 ${v0KmS.toFixed(1)} km/s で水平投射しました。軌道の形と力学的エネルギーの符号に注目してください。`;
+        updateUIReadouts();
+      }
+
+      function clearTrails() {
+        trails = [];
+        currentTrail = {
+          color: getTrailColorForSpeed(v0KmS),
+          points: [{ x: posX, y: posY }],
+        };
+        trails.push(currentTrail);
+        statusBannerText.textContent = '軌跡をクリアしました。';
+      }
+
+      function setZoomMode(mode) {
+        zoomMode = mode;
+        updateScale();
+        if (mode === 'near') {
+          zoomNearBtn.className =
+            'px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500 text-slate-950 transition';
+          zoomWideBtn.className =
+            'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
+        } else {
+          zoomWideBtn.className =
+            'px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500 text-slate-950 transition';
+          zoomNearBtn.className =
+            'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800 transition';
+        }
+      }
+
+      // ==========================================
+      // 物理ステップ更新（速度ベルレ法で軌道精度を維持）
+      // ==========================================
+      function stepPhysics(dtSec) {
+        if (!isRunning || statusState !== 'running') return;
+        if (dtSec <= 0) return;
+
+        // 高倍率（最大100倍）でも1サブステップあたりの物理時間を小さく抑えて軌道精度・地表衝突判定を維持
+        const maxSubStepSec = 0.25;
+        const subSteps = Math.max(12, Math.min(240, Math.ceil(dtSec / maxSubStepSec)));
+        const h = dtSec / subSteps;
+
+        for (let i = 0; i < subSteps; i++) {
+          const r2 = posX * posX + posY * posY;
+          const r = Math.sqrt(r2);
+
+          // 数値発散ガード（万が一の異常値防止）
+          if (!Number.isFinite(r) || r > R_EARTH_KM * 5000) {
+            isRunning = false;
+            statusState = 'escaped';
+            statusBannerText.textContent =
+              '非常に遠方へ脱出しました。「発射 / 再開」で初期位置から再試行できます。';
+            updateUIReadouts();
+            return;
+          }
+
+          // 地表衝突判定（サブステップごとに厳密チェック）
+          if (r <= R_EARTH_KM) {
+            const angle = Math.atan2(posY, posX);
+            posX = R_EARTH_KM * Math.cos(angle);
+            posY = R_EARTH_KM * Math.sin(angle);
+            isRunning = false;
+            statusState = 'landed';
+            statusBannerText.textContent =
+              '地球表面に落下しました！初速を 7.9 km/s 以上に上げると、地表に落ちずに周回・脱出できます。';
+            if (currentTrail) {
+              currentTrail.points.push({ x: posX, y: posY });
+            }
+            updateUIReadouts();
+            return;
+          }
+
+          // 万有引力による加速度 a = -GM / r^3 * r_vec
+          const invR3 = 1.0 / (r2 * r);
+          const ax = -GM_KM3_S2 * posX * invR3;
+          const ay = -GM_KM3_S2 * posY * invR3;
+
+          // 半ステップ速度更新 -> 位置更新 -> 新位置の加速度 -> 残り半ステップ速度更新
+          const vxHalf = velX + 0.5 * ax * h;
+          const vyHalf = velY + 0.5 * ay * h;
+
+          posX += vxHalf * h;
+          posY += vyHalf * h;
+
+          const newR2 = posX * posX + posY * posY;
+          const newR = Math.sqrt(newR2);
+          const newInvR3 = 1.0 / (newR2 * newR);
+          const newAx = -GM_KM3_S2 * posX * newInvR3;
+          const newAy = -GM_KM3_S2 * posY * newInvR3;
+
+          velX = vxHalf + 0.5 * newAx * h;
+          velY = vyHalf + 0.5 * newAy * h;
+          simTimeSec += h;
+
+          // 遠方へ脱出した場合の通知（計算・描画は継続）
+          if (newR > R_EARTH_KM * 14 && statusState === 'running') {
+            statusBannerText.textContent =
+              `地球半径の14倍以上の距離に到達しました（現在 r ≈ ${(newR / R_EARTH_KM).toFixed(1)} R）。重力圏を振り切りつつあります。`;
+          }
+        }
+
+        if (currentTrail) {
+          const last = currentTrail.points[currentTrail.points.length - 1];
+          const dx = posX - last.x;
+          const dy = posY - last.y;
+          if (dx * dx + dy * dy > 18000) {
+            currentTrail.points.push({ x: posX, y: posY });
+            if (currentTrail.points.length > 2500) {
+              currentTrail.points.shift();
+            }
+          }
+        }
+
+        updateUIReadouts();
+      }
+
+      // ==========================================
+      // キャンバス描画
+      // ==========================================
+      function drawScene() {
+        ctx.clearRect(0, 0, viewWidth, viewHeight);
+
+        // 宇宙背景グラデーション
+        const bgGrad = ctx.createRadialGradient(
+          viewWidth * 0.5,
+          viewHeight * 0.5,
+          20,
+          viewWidth * 0.5,
+          viewHeight * 0.5,
+          Math.max(viewWidth, viewHeight) * 0.75
+        );
+        bgGrad.addColorStop(0, '#0b1329');
+        bgGrad.addColorStop(1, '#03060f');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+        // 星空
+        for (const s of stars) {
+          ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const cx = viewWidth * 0.5;
+        const cy = viewHeight * 0.5;
+        const earthPx = R_EARTH_KM * pxPerKm;
+
+        // 参考：第1宇宙速度の円軌道ライン（破線）
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.setLineDash([5, 6]);
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(cx, cy, (R_EARTH_KM + LAUNCH_ALT_KM) * pxPerKm, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 過去の軌跡（トレイル）
+        for (let tIdx = 0; tIdx < trails.length; tIdx++) {
+          const trail = trails[tIdx];
+          if (trail.points.length < 2) continue;
+          const isCurrent = trail === currentTrail;
+
+          ctx.save();
+          ctx.strokeStyle = trail.color;
+          ctx.globalAlpha = isCurrent ? 0.95 : 0.35;
+          ctx.lineWidth = isCurrent ? 2.4 : 1.5;
+          ctx.beginPath();
+
+          for (let i = 0; i < trail.points.length; i++) {
+            const sx = cx + trail.points[i].x * pxPerKm;
+            const sy = cy + trail.points[i].y * pxPerKm;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+
+          // 現在位置まで繋ぐ
+          if (isCurrent) {
+            ctx.lineTo(cx + posX * pxPerKm, cy + posY * pxPerKm);
+          }
+
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 大気圏の淡い光輪
+        const atmoGrad = ctx.createRadialGradient(
+          cx,
+          cy,
+          earthPx * 0.96,
+          cx,
+          cy,
+          earthPx * 1.14
+        );
+        atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+        atmoGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, earthPx * 1.14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 地球本体
+        const earthGrad = ctx.createRadialGradient(
+          cx - earthPx * 0.35,
+          cy - earthPx * 0.35,
+          earthPx * 0.1,
+          cx,
+          cy,
+          earthPx
+        );
+        earthGrad.addColorStop(0, '#38bdf8');
+        earthGrad.addColorStop(0.55, '#1d4ed8');
+        earthGrad.addColorStop(1, '#0c1942');
+
+        ctx.fillStyle = earthGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, earthPx, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 地球ラベル
+        if (earthPx >= 22) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          ctx.font = `700 ${Math.max(11, Math.min(15, earthPx * 0.24))}px "Noto Sans JP", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('地球', cx, cy);
+        }
+
+        // 投射体の描画
+        const px = cx + posX * pxPerKm;
+        const py = cy + posY * pxPerKm;
+
+        // 投射体グロー
+        const pGlow = ctx.createRadialGradient(px, py, 1, px, py, 14);
+        pGlow.addColorStop(0, 'rgba(251, 113, 133, 0.9)');
+        pGlow.addColorStop(1, 'rgba(251, 113, 133, 0)');
+        ctx.fillStyle = pGlow;
+        ctx.beginPath();
+        ctx.arc(px, py, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 投射体コア
+        ctx.fillStyle = '#fda4af';
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 速度ベクトル矢印（動作中または待機中）
+        const speedMag = Math.hypot(velX, velY);
+        if (speedMag > 0.05 && statusState !== 'landed') {
+          const arrowScale = 5.2;
+          const tipX = px + velX * arrowScale;
+          const tipY = py + velY * arrowScale;
+
+          ctx.save();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(tipX, tipY);
+          ctx.stroke();
+
+          const angle = Math.atan2(tipY - py, tipX - px);
+          const headLen = 7;
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(
+            tipX - headLen * Math.cos(angle - Math.PI / 6),
+            tipY - headLen * Math.sin(angle - Math.PI / 6)
+          );
+          ctx.lineTo(
+            tipX - headLen * Math.cos(angle + Math.PI / 6),
+            tipY - headLen * Math.sin(angle + Math.PI / 6)
+          );
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // ==========================================
+      // メインアニメーションループ
+      // ==========================================
+      let lastFrameTime = performance.now();
+
+      function animate(now) {
+        try {
+          const rawDt = (now - lastFrameTime) / 1000;
+          lastFrameTime = now;
+          const clampedDt = Math.min(rawDt, 0.05);
+
+          // 1秒あたりにシミュレーションを進める物理時間（視認性のため少し加速調整）
+          const visualSimGain = 22;
+          stepPhysics(clampedDt * visualSimGain * timeScale);
+          drawScene();
+        } catch (err) {
+          console.error('シミュレーション描画エラー:', err);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      // ==========================================
+      // イベントリスナー登録
+      // ==========================================
+      velocitySlider.addEventListener('input', (e) => {
+        syncVelocityValue(e.target.value, false);
+      });
+
+      velocitySlider.addEventListener('change', (e) => {
+        syncVelocityValue(e.target.value, true);
+      });
+
+      velocityInput.addEventListener('change', (e) => {
+        syncVelocityValue(e.target.value, true);
+      });
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const presetVal = btn.getAttribute('data-preset');
+          syncVelocityValue(presetVal, true);
+        });
+      });
+
+      launchBtn.addEventListener('click', () => {
+        if (statusState === 'paused') {
+          isRunning = true;
+          statusState = 'running';
+          statusBannerText.textContent = 'シミュレーションを再開しました。';
+          updateUIReadouts();
+        } else {
+          launchProjectile();
+        }
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        if (statusState === 'running') {
+          isRunning = false;
+          statusState = 'paused';
+          statusBannerText.textContent = 'シミュレーションを一時停止しました。「発射 / 再開」で続きから再開できます。';
+          updateUIReadouts();
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        clearTrails();
+      });
+
+      zoomNearBtn.addEventListener('click', () => {
+        setZoomMode('near');
+      });
+
+      zoomWideBtn.addEventListener('click', () => {
+        setZoomMode('wide');
+      });
+
+      function setTimeScale(newScale) {
+        const clamped = Math.max(1, Math.min(100, Math.round(newScale * 10) / 10));
+        timeScale = clamped;
+        if (timescaleSlider) {
+          timescaleSlider.value = clamped.toFixed(1);
+        }
+        if (timescaleValue) {
+          timescaleValue.textContent = `${clamped.toFixed(1)}x`;
+        }
+        timescaleButtons.forEach((b) => {
+          const btnVal = parseFloat(b.getAttribute('data-timescale'));
+          const active = Math.abs(btnVal - clamped) < 0.05;
+          b.className = active
+            ? 'timescale-btn flex-1 py-1 rounded-lg text-xs font-mono bg-sky-500/20 text-sky-300 border border-sky-400/40 transition'
+            : 'timescale-btn flex-1 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-white hover:bg-slate-800 border border-transparent transition';
+        });
+      }
+
+      timescaleButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const scale = parseFloat(btn.getAttribute('data-timescale')) || 1;
+          setTimeScale(scale);
+        });
+      });
+
+      if (timescaleSlider) {
+        timescaleSlider.addEventListener('input', (e) => {
+          const scale = parseFloat(e.target.value) || 1;
+          setTimeScale(scale);
+        });
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // 初期化
+      resizeCanvas();
+      launchProjectile();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
